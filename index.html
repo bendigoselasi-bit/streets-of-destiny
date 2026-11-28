@@ -131,9 +131,10 @@
     // Dark waterfront reflecting the blue-and-gold city lighting.
     const water = new THREE.Mesh(new THREE.PlaneGeometry(110, 38), new THREE.MeshStandardMaterial({ color: 0x102d42, metalness: 0.72, roughness: 0.22, emissive: 0x061725 }));
     water.rotation.x = -Math.PI / 2; water.position.set(-8, 0.025, -91); scene.add(water);
+    const waterGlints=[];
     for (let i = 0; i < 12; i++) {
       const glint = new THREE.Mesh(new THREE.BoxGeometry(0.08 + (i % 3) * 0.08, 0.015, 1.8 + (i % 4) * 0.6), new THREE.MeshBasicMaterial({ color: i % 2 ? 0x3b8fb4 : 0xc58c45, transparent: true, opacity: 0.28 }));
-      glint.position.set(-26 + i * 3.2, 0.06, -88 - (i % 3) * 2.5); water.add(glint);
+      glint.position.set(-26 + i * 3.2, 0.06, -88 - (i % 3) * 2.5); water.add(glint); waterGlints.push(glint);
     }
 
     // Waterfront promenade: timber walk, simple rail, benches and amber wayfinding.
@@ -878,10 +879,30 @@
     let dialogueOpen = false;
     let eWasDown = false;
     let gWasDown = false;
+    // A gentle accelerated day-to-evening cycle: one complete cycle takes 4 real minutes.
+    const cycleStart = 0.08;
+    const skyDay = new THREE.Color(0x182b40), skyDusk = new THREE.Color(0x6a4050), skyNight = new THREE.Color(0x07101e);
+    const sunDay = new THREE.Color(0xffc77a), sunDusk = new THREE.Color(0xff8a65), sunNight = new THREE.Color(0x7188b8);
+    let cycleLight = 1;
+    function updateDayCycle(seconds){
+      const phase=(cycleStart+seconds/240)%1;
+      const daylight=Math.max(0,Math.sin(phase*Math.PI*2));
+      const dusk=Math.max(0,1-Math.abs(phase-0.5)*4);
+      cycleLight=0.12+0.88*daylight;
+      const skyColor=skyNight.clone().lerp(skyDay,daylight).lerp(skyDusk,dusk*0.58);
+      scene.background.copy(skyColor);scene.fog.color.copy(skyColor);
+      sun.intensity=0.22+2.58*daylight;sun.color.copy(sunNight).lerp(sunDay,daylight).lerp(sunDusk,dusk*0.45);
+      sun.position.set(-22+Math.cos(phase*Math.PI*2)*18,8+daylight*25,18+Math.sin(phase*Math.PI*2)*16);
+      waterfrontGlow.intensity=5+18*(1-daylight);
+      water.material.emissive.setHex(daylight>0.25?0x061725:0x10243b);
+      waterGlints.forEach((g,i)=>{g.material.opacity=0.1+0.22*(1-daylight)+0.08*Math.sin(seconds*0.8+i);g.position.x+=Math.sin(seconds*0.18+i)*0.002;});
+      lampBulbs.forEach((b,i)=>{b.material.color.setHex(daylight<0.42?0xffd28a:0x8d9aa6);b.material.opacity=daylight<0.42?1:0.38;b.material.transparent=daylight>=0.42;});
+    }
     const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.04);
+      updateDayCycle(clock.elapsedTime);
       if (Math.floor(clock.elapsedTime) % 12 === 0 && clock.elapsedTime % 1 < dt) saveGame(false);
       for (const vehicle of traffic) {
         vehicle.car.position.z += vehicle.speed * vehicle.directionZ * dt;

@@ -136,6 +136,15 @@
       glint.position.set(-26 + i * 3.2, 0.06, -88 - (i % 3) * 2.5); water.add(glint);
     }
 
+    // Waterfront promenade: timber walk, simple rail, benches and amber wayfinding.
+    const promenade = new THREE.Mesh(new THREE.BoxGeometry(48,0.22,4.8),new THREE.MeshStandardMaterial({color:0x65513a,roughness:0.82}));
+    promenade.position.set(-8,0.16,-70); promenade.receiveShadow=true; scene.add(promenade);
+    const promenadeRailMat=new THREE.MeshStandardMaterial({color:0x283a45,metalness:0.55,roughness:0.5});
+    for(let i=0;i<17;i++){const post=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.82,0.12),promenadeRailMat);post.position.set(-31+i*2.9,0.58,-72.15);scene.add(post);if(i<16){const bar=new THREE.Mesh(new THREE.BoxGeometry(2.85,0.09,0.1),promenadeRailMat);bar.position.set(-29.55+i*2.9,0.88,-72.15);scene.add(bar);}}
+    const promenadeBenchMat=new THREE.MeshStandardMaterial({color:0x49392a,roughness:0.9});
+    for(const bx of [-23,-11,1,13]){const seat=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.16,0.52),promenadeBenchMat);seat.position.set(bx,0.72,-67.8);seat.castShadow=true;scene.add(seat);for(const legX of [-0.8,0.8]){const leg=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.65,0.12),promenadeRailMat);leg.position.set(bx+legX,0.36,-67.8);scene.add(leg);}}
+    for(let i=0;i<8;i++){const beacon=new THREE.Mesh(new THREE.SphereGeometry(0.11,8,6),new THREE.MeshBasicMaterial({color:0xffc46a}));beacon.position.set(-29+i*5.8,0.38,-74.3);scene.add(beacon);}
+
     // Original fictional neighbourhood blocks
     const palette = [0xb77b55, 0xc8b28a, 0x8d9a91, 0xd0c4aa, 0x9d6958, 0xb5a18a];
     for (let i = 0; i < 22; i++) {
@@ -724,7 +733,7 @@
     const objective = document.getElementById('objective');
     const journalToggle=document.getElementById('journalToggle');
     const journal=document.getElementById('journal');
-    journalToggle.addEventListener('click',()=>{journal.style.display=journal.style.display==='block'?'none':'block';});
+    journalToggle.addEventListener('click',()=>{const open=journal.style.display!=='block';if(open){journal.style.display='block';journal.classList.remove('dossierClose');journal.classList.remove('case-close');journal.classList.remove('case-open');void journal.offsetWidth;journal.classList.add('case-open');journalToggle.textContent='CLOSE DOSSIER ×';}else{journal.classList.remove('case-open');journal.classList.add('case-close');journal.classList.add('dossierClose');journalToggle.textContent='BENEDICT’S JOURNAL ▾';setTimeout(()=>{journal.style.display='none';journal.classList.remove('case-close','dossierClose');},210);}});
     function refreshJournal(){
       const active=waterfrontReviewStage>0;
       journalToggle.style.display=active?'block':'none';

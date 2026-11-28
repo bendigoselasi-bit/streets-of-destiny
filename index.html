@@ -352,7 +352,19 @@
       addPedestrian(6.8, 38.5, 0x467d86, 3.2),
       addPedestrian(-6.8, 31.5, 0x8b6b9d, 5.1)
     ];
-    waterfrontWalkers.forEach((walker, index) => {
+    // Small neighbourhood clusters make the market and workshop feel occupied.
+    const marketGathering = [
+      addPedestrian(-2.2, 19.3, 0x9b6241, 0.8),
+      addPedestrian(2.1, 20.2, 0x3c6870, 2.8),
+      addPedestrian(6.5, 19.5, 0x9a873e, 4.2),
+      addPedestrian(-5.2, -37.2, 0x644d82, 5.5)
+    ];
+    marketGathering.forEach((walker,index)=>{
+      walker.routine = 10 + index;
+      walker.gathering = true;
+      walker.person.rotation.y = index%2 ? Math.PI : 0;
+    });
+        waterfrontWalkers.forEach((walker, index) => {
       walker.routine = index;
       walker.talked = false;
     });
@@ -377,6 +389,20 @@
       ring.rotation.x=Math.PI/2; ring.position.y=0.16; g.add(ring); g.position.set(x,0,z+1.2); scene.add(g); return g;
     }
     const marketMarker=businessMarker(4.1,12,0x9b6241), cafeMarker=businessMarker(-4.1,-43,0x315b66);
+    // A compact open-air market: fabric shades, counters, produce crates and a shared seating spot.
+    const marketStallColors=[0x9d4938,0xc49b42,0x3f7770];
+    marketStallColors.forEach((shade,index)=>{
+      const x= index===0 ? -1.8 : index===1 ? 1.5 : 4.7;
+      const z= index===0 ? 15.5 : index===1 ? 16.2 : 17.0;
+      box(2.35,0.18,1.25,0x594333,x,1.05,z);
+      box(2.5,0.12,1.45,shade,x,2.45,z);
+      for(const side of [-1,1]) box(0.12,1.35,0.12,0x554333,x+side*1.12,1.72,z);
+      box(0.55,0.42,0.42,0x6c8a4b,x-0.55,1.35,z-0.25);
+      box(0.48,0.36,0.38,0xc47b43,x+0.35,1.32,z-0.22);
+    });
+    box(2.8,0.12,1.35,0x6d5945,-3.6,0.75,18.2);
+    box(0.12,0.7,0.12,0x493a2b,-4.75,0.35,18.2);
+    box(0.12,0.7,0.12,0x493a2b,-2.45,0.35,18.2);
     // Public notice board: its appearance changes with the community's response.
     const townNoticeBoard=box(2.1,1.35,0.16,0x7a6246,6.15,1.65,14.6);
     box(0.16,1.8,0.16,0x493a2b,5.45,0.9,14.6); box(0.16,1.8,0.16,0x493a2b,6.85,0.9,14.6);
@@ -931,9 +957,10 @@
         walker.legs[1].rotation.x = -stride;
         if (walker.routine !== undefined) {
           const route = walker.routine;
-          walker.person.position.x = walker.originX + Math.sin(walker.phase * 0.32 + route) * 0.9;
-          walker.person.position.z = walker.originZ + Math.cos(walker.phase * 0.24 + route) * 0.65;
-          walker.person.rotation.y = Math.sin(walker.phase * 0.32 + route) > 0 ? Math.PI / 2 : -Math.PI / 2;
+          const gatheringWander = walker.gathering ? 0.24 : 0.9;
+          walker.person.position.x = walker.originX + Math.sin(walker.phase * (walker.gathering ? 0.12 : 0.32) + route) * gatheringWander;
+          walker.person.position.z = walker.originZ + Math.cos(walker.phase * (walker.gathering ? 0.1 : 0.24) + route) * (walker.gathering ? 0.18 : 0.65);
+          if (!walker.gathering) walker.person.rotation.y = Math.sin(walker.phase * 0.32 + route) > 0 ? Math.PI / 2 : -Math.PI / 2;
         } else {
           walker.person.position.x = walker.originX + Math.sin(walker.phase * 0.22) * 0.28;
         }

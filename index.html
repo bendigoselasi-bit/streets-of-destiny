@@ -755,6 +755,8 @@
     let townMeetingComplete = false;
     let townMeetingChoice = '';
     let meetingResidentTalked = [false, false, false];
+    let postMeetingResidentTalked = [false, false, false];
+    let townResidentDebriefComplete = false;
     let communitySupport = 50;
     let patronStanding = 50;
     let bendigoFollowTime = 0;
@@ -766,7 +768,7 @@
     const SAVE_KEY = 'streetsOfDestiny.save.v1';
     function saveGame(showMessage=true) {
       const data = {
-        version: 1, missionStage, selectedVehicle, savedPaint, bendigoJoined, bendigoFollowing, bendigoTrust, bendigoTrustChoiceMade, bendigoWorkshopVisited, bendigoPlanChoiceMade, bendigoPlan, bendigoMissionComplete, bendigoReportComplete, townMeetingStarted, townMeetingComplete, townMeetingChoice, meetingResidentTalked, communitySupport, patronStanding, townConsequenceScenePlayed,
+        version: 1, missionStage, selectedVehicle, savedPaint, bendigoJoined, bendigoFollowing, bendigoTrust, bendigoTrustChoiceMade, bendigoWorkshopVisited, bendigoPlanChoiceMade, bendigoPlan, bendigoMissionComplete, bendigoReportComplete, townMeetingStarted, townMeetingComplete, townMeetingChoice, meetingResidentTalked, postMeetingResidentTalked, townResidentDebriefComplete, communitySupport, patronStanding, townConsequenceScenePlayed,
         player: {x: player.position.x, z: player.position.z, yaw: player.rotation.y},
         car: {x: playerCar.position.x, z: playerCar.position.z, yaw: playerCar.rotation.y}
       };
@@ -801,6 +803,8 @@
         updateTownNotice(townMeetingComplete ? townMeetingChoice : '');
         townConsequenceScenePlayed=!!data.townConsequenceScenePlayed;
         meetingResidentTalked=Array.isArray(data.meetingResidentTalked) ? [0,1,2].map(i=>!!data.meetingResidentTalked[i]) : [false,false,false];
+        postMeetingResidentTalked=Array.isArray(data.postMeetingResidentTalked) ? [0,1,2].map(i=>!!data.postMeetingResidentTalked[i]) : [false,false,false];
+        townResidentDebriefComplete=!!data.townResidentDebriefComplete;
         meetingWalkers.forEach(w=>w.person.visible=townMeetingStarted);
         communitySupport=THREE.MathUtils.clamp(Number(data.communitySupport??50),0,100);
         patronStanding=THREE.MathUtils.clamp(Number(data.patronStanding??50),0,100);
@@ -1083,11 +1087,34 @@
       else if (missionStage === 8) status.textContent = 'Choose: press 1 to hear him out or 2 to decline';
       else if (missionStage === 9) status.textContent = 'The Patron has shared a confidential proposal';
       else if (missionStage === 10) status.textContent = 'You declined the Patron’s invitation';
+      else if (townMeetingComplete && !townResidentDebriefComplete) status.textContent = postMeetingResidentTalked.every(Boolean) ? 'Return to the workshop — press E to report to Bendigo' : 'After the vote — speak with the residents';
       else status.textContent = 'Explore the neighbourhood';
 
       const residentNear = meetingWalkers.map(w=>player.position.distanceTo(w.person.position)<2.8);
       const residentIndex = residentNear.findIndex(Boolean);
-      if (townMeetingStarted && !townMeetingComplete && residentIndex>=0 && eDown && !eWasDown && !dialogueOpen && !meetingResidentTalked[residentIndex]) {
+      if (townMeetingComplete && residentIndex>=0 && eDown && !eWasDown && !dialogueOpen && !postMeetingResidentTalked[residentIndex]) {
+        postMeetingResidentTalked[residentIndex]=true;
+        dialogueOpen=true; dialogue.style.display='block';
+        dialogue.querySelector('strong').textContent=meetingResidents[residentIndex].name+' — After the Vote';
+        const voteLine=townMeetingChoice==='guarantees'
+          ? ['The published conditions give our traders something concrete to point to. We will keep checking that the promises are honoured.','The workshop can help residents prepare for training, but we need the budget and dates made public.','I feel heard today. Please keep families involved when the project moves from words to work.']
+          : ['A pilot could help our market, if the review is genuinely open and our stalls remain protected.','We can help measure the pilot’s results. Let the training opportunities reach local young people.','I welcome a trial, but residents need regular updates and a real voice if something goes wrong.'];
+        dialogueText.textContent=voteLine[residentIndex];
+        const remaining=postMeetingResidentTalked.filter(v=>!v).length;
+        objective.textContent=remaining ? 'After the meeting: hear from '+remaining+' more resident(s) about the decision.' : 'All residents have responded. Return to the workshop and speak with Bendigo.';
+        status.textContent=remaining ? 'Neighbourhood response recorded' : 'Resident responses complete — report back to Bendigo';
+        saveGame(false);
+      } else if (townMeetingComplete && !townResidentDebriefComplete && postMeetingResidentTalked.every(Boolean) && nearWorkshop && eDown && !eWasDown && !dialogueOpen) {
+        townResidentDebriefComplete=true;
+        dialogueOpen=true; dialogue.style.display='block';
+        dialogue.querySelector('strong').textContent='Bendigo — What the Neighbourhood Said';
+        dialogueText.textContent=townMeetingChoice==='guarantees'
+          ? 'The residents have a clear set of commitments to follow. I will help keep the notice visible and bring people together for the public review. This is not the end of their work, Benedict; it is the start of holding the project to its word.'
+          : 'The residents are willing to give the pilot a chance, but they expect regular updates and protected trading spaces. We should check the results together and make sure the review includes everyone affected.';
+        objective.textContent='New Town follow-up complete. The meeting choice, resident responses and Bendigo’s report are saved.';
+        status.textContent='Neighbourhood follow-up chapter completed';
+        saveGame(false);
+      } else if (townMeetingStarted && !townMeetingComplete && residentIndex>=0 && eDown && !eWasDown && !dialogueOpen && !meetingResidentTalked[residentIndex]) {
         meetingResidentTalked[residentIndex]=true;
         dialogueOpen=true; dialogue.style.display='block';
         dialogue.querySelector('strong').textContent=meetingResidents[residentIndex].name;

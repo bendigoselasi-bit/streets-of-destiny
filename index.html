@@ -757,6 +757,8 @@
     let meetingResidentTalked = [false, false, false];
     let postMeetingResidentTalked = [false, false, false];
     let townResidentDebriefComplete = false;
+    let waterfrontReviewStage = 0;
+    let waterfrontEvidence = [false, false, false];
     let communitySupport = 50;
     let patronStanding = 50;
     let bendigoFollowTime = 0;
@@ -768,7 +770,7 @@
     const SAVE_KEY = 'streetsOfDestiny.save.v1';
     function saveGame(showMessage=true) {
       const data = {
-        version: 1, missionStage, selectedVehicle, savedPaint, bendigoJoined, bendigoFollowing, bendigoTrust, bendigoTrustChoiceMade, bendigoWorkshopVisited, bendigoPlanChoiceMade, bendigoPlan, bendigoMissionComplete, bendigoReportComplete, townMeetingStarted, townMeetingComplete, townMeetingChoice, meetingResidentTalked, postMeetingResidentTalked, townResidentDebriefComplete, communitySupport, patronStanding, townConsequenceScenePlayed,
+        version: 1, missionStage, selectedVehicle, savedPaint, bendigoJoined, bendigoFollowing, bendigoTrust, bendigoTrustChoiceMade, bendigoWorkshopVisited, bendigoPlanChoiceMade, bendigoPlan, bendigoMissionComplete, bendigoReportComplete, townMeetingStarted, townMeetingComplete, townMeetingChoice, meetingResidentTalked, postMeetingResidentTalked, townResidentDebriefComplete, waterfrontReviewStage, waterfrontEvidence, communitySupport, patronStanding, townConsequenceScenePlayed,
         player: {x: player.position.x, z: player.position.z, yaw: player.rotation.y},
         car: {x: playerCar.position.x, z: playerCar.position.z, yaw: playerCar.rotation.y}
       };
@@ -805,6 +807,8 @@
         meetingResidentTalked=Array.isArray(data.meetingResidentTalked) ? [0,1,2].map(i=>!!data.meetingResidentTalked[i]) : [false,false,false];
         postMeetingResidentTalked=Array.isArray(data.postMeetingResidentTalked) ? [0,1,2].map(i=>!!data.postMeetingResidentTalked[i]) : [false,false,false];
         townResidentDebriefComplete=!!data.townResidentDebriefComplete;
+        waterfrontReviewStage=THREE.MathUtils.clamp(Number(data.waterfrontReviewStage)||0,0,4);
+        waterfrontEvidence=Array.isArray(data.waterfrontEvidence) ? [0,1,2].map(i=>!!data.waterfrontEvidence[i]) : [false,false,false];
         meetingWalkers.forEach(w=>w.person.visible=townMeetingStarted);
         communitySupport=THREE.MathUtils.clamp(Number(data.communitySupport??50),0,100);
         patronStanding=THREE.MathUtils.clamp(Number(data.patronStanding??50),0,100);
@@ -1088,6 +1092,10 @@
       else if (missionStage === 9) status.textContent = 'The Patron has shared a confidential proposal';
       else if (missionStage === 10) status.textContent = 'You declined the Patron’s invitation';
       else if (townMeetingComplete && !townResidentDebriefComplete) status.textContent = postMeetingResidentTalked.every(Boolean) ? 'Return to the workshop — press E to report to Bendigo' : 'After the vote — speak with the residents';
+      else if (waterfrontReviewStage===1 && nearOffice) status.textContent='Waterfront review: inspect the proposal at the office — press E';
+      else if (waterfrontReviewStage===2 && nearMarket) status.textContent='Waterfront review: check trader protections at the market — press E';
+      else if (waterfrontReviewStage===3 && nearWorkshop) status.textContent='Waterfront review: check training access at the workshop — press E';
+      else if (waterfrontReviewStage===4 && nearWorkshop) status.textContent='Review complete: report your findings to Bendigo — press E';
       else status.textContent = 'Explore the neighbourhood';
 
       const residentNear = meetingWalkers.map(w=>player.position.distanceTo(w.person.position)<2.8);
@@ -1114,6 +1122,48 @@
         objective.textContent='New Town follow-up complete. The meeting choice, resident responses and Bendigo’s report are saved.';
         status.textContent='Neighbourhood follow-up chapter completed';
         saveGame(false);
+      } else if (townResidentDebriefComplete && waterfrontReviewStage===0 && nearWorkshop && eDown && !eWasDown && !dialogueOpen) {
+        waterfrontReviewStage=1;
+        dialogueOpen=true; dialogue.style.display='block';
+        dialogue.querySelector('strong').textContent='Bendigo — Waterfront Accountability';
+        dialogueText.textContent='The meeting gave us a direction, but we still need facts before anyone celebrates. Visit the waterfront office, ask what safeguards are written into the proposal, then check with the traders and workshop. Keep the review focused on public commitments, protected market space, and fair access to training.';
+        objective.textContent='Waterfront review 1/3: visit the waterfront office and inspect the written proposal.';
+        status.textContent='New mission: Waterfront Accountability';
+        saveGame(false);
+      } else if (waterfrontReviewStage===1 && nearOffice && eDown && !eWasDown && !dialogueOpen) {
+        waterfrontEvidence[0]=true; waterfrontReviewStage=2;
+        dialogueOpen=true; dialogue.style.display='block';
+        dialogue.querySelector('strong').textContent='Waterfront Office — Public Record';
+        dialogueText.textContent=townMeetingChoice==='guarantees'
+          ? 'The file lists a public review date and a commitment to publish the project budget. Benedict notes that the promise must remain visible and that residents should be able to question any changes.'
+          : 'The file describes a limited trial with a review period. Benedict records that the trial must have a clear boundary, public results, and a way for residents to request changes.';
+        objective.textContent='Waterfront review 2/3: visit the market and confirm how local traders will be protected.';
+        status.textContent='Evidence recorded: proposal safeguards'; saveGame(false);
+      } else if (waterfrontReviewStage===2 && nearMarket && eDown && !eWasDown && !dialogueOpen) {
+        waterfrontEvidence[1]=true; waterfrontReviewStage=3;
+        dialogueOpen=true; dialogue.style.display='block';
+        dialogue.querySelector('strong').textContent='New Town Market — Trader Check-in';
+        dialogueText.textContent=townMeetingChoice==='guarantees'
+          ? 'The traders want the promised protected spaces marked clearly before work begins. They also ask for updates at the notice board, not only inside the office.'
+          : 'The traders can accept a small trial if their stalls remain accessible and the review is open. Benedict records their request for regular updates and a resident voice in the evaluation.';
+        objective.textContent='Waterfront review 3/3: visit the workshop and check that training opportunities are accessible.';
+        status.textContent='Evidence recorded: trader protections'; saveGame(false);
+      } else if (waterfrontReviewStage===3 && nearWorkshop && eDown && !eWasDown && !dialogueOpen) {
+        waterfrontEvidence[2]=true; waterfrontReviewStage=4;
+        dialogueOpen=true; dialogue.style.display='block';
+        dialogue.querySelector('strong').textContent='Community Workshop — Training Access';
+        dialogueText.textContent='The workshop team asks for published eligibility, clear dates, and places reserved for local applicants. Benedict adds those points to the review so training promises can be measured fairly.';
+        objective.textContent='All three review points recorded. Return to Bendigo at the workshop and share your findings.';
+        status.textContent='Waterfront review complete — report to Bendigo'; saveGame(false);
+      } else if (waterfrontReviewStage===4 && nearWorkshop && eDown && !eWasDown && !dialogueOpen) {
+        waterfrontReviewStage=5;
+        communitySupport=THREE.MathUtils.clamp(communitySupport+5,0,100);
+        bendigoTrust=THREE.MathUtils.clamp(bendigoTrust+5,0,100);
+        dialogueOpen=true; dialogue.style.display='block';
+        dialogue.querySelector('strong').textContent='Bendigo — Evidence Before Promises';
+        dialogueText.textContent='You checked the proposal, listened to the traders, and brought the workshop’s questions back. That is how we protect New Town: by keeping the details public and the people involved. We will use these notes at the next review, Benedict.';
+        objective.textContent='Waterfront Accountability complete. Your review notes are saved; continue exploring New Town.';
+        status.textContent='Mission complete: Waterfront Accountability'; saveGame(false);
       } else if (townMeetingStarted && !townMeetingComplete && residentIndex>=0 && eDown && !eWasDown && !dialogueOpen && !meetingResidentTalked[residentIndex]) {
         meetingResidentTalked[residentIndex]=true;
         dialogueOpen=true; dialogue.style.display='block';

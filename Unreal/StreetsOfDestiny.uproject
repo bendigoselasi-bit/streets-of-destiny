@@ -1,0 +1,12 @@
+{
+  "FileVersion": 3,
+  "Category": "Games",
+  "Description": "Streets of Destiny — original open-world narrative game",
+  "Modules": [
+    {
+      "Name": "StreetsOfDestiny",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ]
+}

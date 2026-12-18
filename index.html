@@ -741,6 +741,26 @@
     bendigoBody.position.y=1.12; bendigoBody.castShadow=true; bendigo.add(bendigoBody);
     const bendigoHead = new THREE.Mesh(new THREE.SphereGeometry(0.3,16,12),new THREE.MeshStandardMaterial({color:0x80543d,roughness:0.9}));
     bendigoHead.position.y=1.96; bendigoHead.castShadow=true; bendigo.add(bendigoHead);
+    // Facial and hairstyle details make Bendigo easier to recognize in the prototype.
+    const bendigoSkin = new THREE.MeshStandardMaterial({color:0x80543d,roughness:0.9});
+    const bendigoHair = new THREE.MeshStandardMaterial({color:0x171717,roughness:0.96});
+    const bendigoFaceDark = new THREE.MeshStandardMaterial({color:0x39251f,roughness:0.95});
+    const bendigoHairCap = new THREE.Mesh(new THREE.SphereGeometry(0.305,16,10,0,Math.PI*2,0,Math.PI*0.52),bendigoHair);
+    bendigoHairCap.position.set(0,2.035,0.015); bendigoHairCap.castShadow=true; bendigo.add(bendigoHairCap);
+    const bendigoNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.15,0.22,10),bendigoSkin);
+    bendigoNeck.position.y=1.76; bendigo.add(bendigoNeck);
+    for (const side of [-1,1]) {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.065,8,6),bendigoSkin);
+      ear.position.set(side*0.285,1.96,0); ear.scale.set(0.7,1,0.55); bendigo.add(ear);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022,8,6),bendigoFaceDark);
+      eye.position.set(side*0.105,1.99,0.286); bendigo.add(eye);
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.09,0.022,0.025),bendigoHair);
+      brow.position.set(side*0.105,2.035,0.28); bendigo.add(brow);
+    }
+    const bendigoNose = new THREE.Mesh(new THREE.ConeGeometry(0.04,0.1,7),bendigoSkin);
+    bendigoNose.rotation.x=Math.PI/2; bendigoNose.position.set(0,1.94,0.31); bendigo.add(bendigoNose);
+    const bendigoMouth = new THREE.Mesh(new THREE.BoxGeometry(0.085,0.016,0.016),bendigoFaceDark);
+    bendigoMouth.position.set(0,1.895,0.285); bendigo.add(bendigoMouth);
     const bendigoJacket = new THREE.Mesh(new THREE.BoxGeometry(0.76,0.86,0.18),new THREE.MeshStandardMaterial({color:0x263d43,roughness:0.78}));
     bendigoJacket.position.set(0,1.15,0.34); bendigo.add(bendigoJacket);
     const bendigoTrim = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.58,0.06),new THREE.MeshStandardMaterial({color:0xc58a25,metalness:0.45}));

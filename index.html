@@ -1014,6 +1014,8 @@
       const forward = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
       const sideways = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
       const dodging = !!keys.shift && !driving;
+      // Keep movement direction in the animation-loop scope for both walking and driving.
+      const direction = new THREE.Vector3(sideways, 0, -forward).normalize().applyAxisAngle(new THREE.Vector3(0,1,0), yaw);
       if (driving) {
         carSpeed = THREE.MathUtils.clamp(carSpeed + forward * dt * 10, -5, vehicleTypes[selectedVehicle].maxSpeed);
         if (!forward) carSpeed *= Math.pow(0.985, dt * 60);
@@ -1026,7 +1028,6 @@
         player.visible = false;
         player.rotation.y = playerCar.rotation.y;
       } else {
-        const direction = new THREE.Vector3(sideways, 0, -forward).normalize().applyAxisAngle(new THREE.Vector3(0,1,0), yaw);
         player.position.addScaledVector(direction, dt * (dodging ? 10 : 7));
         player.position.x = THREE.MathUtils.clamp(player.position.x, interiorMode ? roomX-6.2 : -5.5, interiorMode ? roomX+6.2 : 5.5);
         player.position.z = THREE.MathUtils.clamp(player.position.z, interiorMode ? roomZ-6.2 : -72, interiorMode ? roomZ+6.2 : 72);

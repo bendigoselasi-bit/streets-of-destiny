@@ -787,6 +787,16 @@
     const stickBase=document.getElementById('stickBase'), stickKnob=document.getElementById('stickKnob');
     let stickPointer=null;
     function clearStick(){ ['w','a','s','d'].forEach(k=>keys[k]=false); stickKnob.style.transform='translate(0px,0px)'; }
+    // Release every held input if the player switches tabs, minimizes the browser, or loses focus.
+    // This prevents Benedict from continuing to walk or drive after an interrupted input.
+    function clearAllInputs(){
+      Object.keys(keys).forEach(key=>{keys[key]=false;});
+      dragging=false;
+      stickPointer=null;
+      clearStick();
+    }
+    addEventListener('blur',clearAllInputs);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)clearAllInputs();});
     stickBase.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stickBase.setPointerCapture(e.pointerId);moveStick(e);});
     stickBase.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)moveStick(e);});
     function moveStick(e){

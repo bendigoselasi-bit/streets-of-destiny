@@ -1144,6 +1144,21 @@
         bendigoFollowTime += dt*3.5;
         bendigo.position.y = Math.abs(Math.sin(bendigoFollowTime))*0.045;
         bendigoMarker.visible = false;
+      } else {
+        // Calm idle animation: subtle breathing, weight shift, and attentive head movement.
+        bendigoGestureTime += dt;
+        const idleBreath = Math.sin(bendigoGestureTime * 1.8);
+        bendigo.position.y = 0.018 + Math.max(0,idleBreath) * 0.018;
+        bendigo.rotation.z = Math.sin(bendigoGestureTime * 0.72) * 0.012;
+        bendigoHead.rotation.x = Math.sin(bendigoGestureTime * 0.9) * 0.025;
+        bendigoHead.rotation.y = Math.sin(bendigoGestureTime * 0.42) * 0.045;
+        bendigoArms[0].rotation.x = -0.035 + idleBreath * 0.018;
+        bendigoArms[1].rotation.x = 0.025 - idleBreath * 0.018;
+        bendigoArms[0].rotation.z = -0.025;
+        bendigoArms[1].rotation.z = 0.025;
+        bendigoLegs[0].rotation.x = 0;
+        bendigoLegs[1].rotation.x = 0;
+        bendigoMarker.visible = !bendigoFollowing;
       }
       const gDown = !!keys.g;
       if (gDown && !gWasDown && bendigoJoined) {

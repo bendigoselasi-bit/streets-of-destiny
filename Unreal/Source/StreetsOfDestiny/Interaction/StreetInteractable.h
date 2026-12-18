@@ -2,10 +2,11 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "StreetInteractableInterface.h"
 #include "StreetInteractable.generated.h"
 
 UCLASS()
-class STREETSOFDESTINY_API AStreetInteractable : public AActor
+class STREETSOFDESTINY_API AStreetInteractable : public AActor, public IStreetInteractableInterface
 {
     GENERATED_BODY()
 
@@ -15,8 +16,5 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction")
     FText InteractionLabel;
 
-    UFUNCTION(BlueprintNativeEvent, Category = "Interaction")
-    void Interact(AActor* InteractingActor);
-
-    virtual void Interact_Implementation(AActor* InteractingActor);
+    virtual void Interact_Implementation(AActor* InteractingActor) override;
 };

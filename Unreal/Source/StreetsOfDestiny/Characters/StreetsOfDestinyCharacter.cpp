@@ -4,6 +4,9 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Components/InputComponent.h"
+#include "StreetInteractable.h"
+#include "Engine/World.h"
+#include "CollisionQueryParams.h"
 
 AStreetsOfDestinyCharacter::AStreetsOfDestinyCharacter()
 {
@@ -37,6 +40,7 @@ void AStreetsOfDestinyCharacter::SetupPlayerInputComponent(UInputComponent* Play
     PlayerInputComponent->BindAxis(TEXT("MoveRight"), this, &AStreetsOfDestinyCharacter::MoveRight);
     PlayerInputComponent->BindAxis(TEXT("Turn"), this, &APawn::AddControllerYawInput);
     PlayerInputComponent->BindAxis(TEXT("LookUp"), this, &APawn::AddControllerPitchInput);
+    PlayerInputComponent->BindKey(EKeys::E, IE_Pressed, this, &AStreetsOfDestinyCharacter::Interact);
 }
 
 void AStreetsOfDestinyCharacter::MoveForward(float Value)
@@ -54,5 +58,28 @@ void AStreetsOfDestinyCharacter::MoveRight(float Value)
     {
         const FRotator YawRotation(0.0f, Controller->GetControlRotation().Yaw, 0.0f);
         AddMovementInput(FRotationMatrix(YawRotation).GetUnitAxis(EAxis::Y), Value);
+    }
+}
+
+void AStreetsOfDestinyCharacter::Interact()
+{
+    if (!FollowCamera || !GetWorld())
+    {
+        return;
+    }
+
+    const FVector Start = FollowCamera->GetComponentLocation();
+    const FVector End = Start + FollowCamera->GetForwardVector() * 350.0f;
+
+    FCollisionQueryParams Params;
+    Params.AddIgnoredActor(this);
+
+    FHitResult Hit;
+    if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
+    {
+        if (AStreetInteractable* Target = Cast<AStreetInteractable>(Hit.GetActor()))
+        {
+            Target->Interact(this);
+        }
     }
 }

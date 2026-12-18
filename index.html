@@ -359,6 +359,22 @@
       addPedestrian(6.5, 19.5, 0x9a873e, 4.2),
       addPedestrian(-5.2, -37.2, 0x644d82, 5.5)
     ];
+
+    // A recurring community market day: a simple, optional world event.
+    const marketDay = { active: false, startedAt: 0, duration: 95, completed: false };
+    const marketDayBanner = document.createElement('div');
+    marketDayBanner.id = 'marketDayBanner';
+    marketDayBanner.style.cssText = 'position:fixed;top:204px;left:50%;transform:translateX(-50%);z-index:4;display:none;max-width:calc(100vw - 28px);padding:11px 16px;border:1px solid #d5a44e;background:#071522ed;color:#f5e7c8;text-align:center;font:12px system-ui,sans-serif;letter-spacing:.07em;box-shadow:0 8px 30px #0008';
+    document.body.appendChild(marketDayBanner);
+    function startMarketDay() {
+      if (marketDay.completed || marketDay.active) return;
+      marketDay.active = true;
+      marketDay.startedAt = performance.now() / 1000;
+      marketDayBanner.style.display = 'block';
+      marketDayBanner.textContent = 'NEW TOWN MARKET DAY · Visit the three gathering spots and talk with the residents.';
+      status.textContent = 'Market day has begun — explore the stalls and greet the neighbours.';
+    }
+
     marketGathering.forEach((walker,index)=>{
       walker.routine = 10 + index;
       walker.gathering = true;
@@ -1206,6 +1222,28 @@
       else if (!driving && !interiorMode && waterfrontWalkers.some(w => player.position.distanceTo(w.person.position) < 3.1)) status.textContent = 'Waterfront resident — press E to have a conversation';
       else status.textContent = 'Explore the neighbourhood';
 
+      if (!marketDay.completed && !marketDay.active && !driving && !interiorMode && player.position.distanceTo(marketMarker.position) < 3.6 && eDown && !eWasDown && !dialogueOpen) {
+        startMarketDay();
+        dialogueOpen = true; dialogue.style.display = 'block';
+        dialogue.querySelector('strong').textContent = 'New Town Market Day';
+        dialogueText.textContent = 'The neighbours have organised a market day. Visit the market stalls, the workshop gathering, and the waterfront residents to join in.';
+      }
+      if (marketDay.active) {
+        const gatheringSpots = [new THREE.Vector3(2.1,0,20.2), new THREE.Vector3(-5.2,0,-37.2), waterfrontWalkers[1].person.position];
+        const visited = gatheringSpots.map(point => player.position.distanceTo(point) < 4.2);
+        const count = visited.filter(Boolean).length;
+        marketDayBanner.textContent = 'NEW TOWN MARKET DAY · Gathering spots visited: ' + count + '/3 · ' + Math.max(0,Math.ceil(marketDay.duration-(performance.now()/1000-marketDay.startedAt))) + 's';
+        if (count === 3) {
+          marketDay.active = false; marketDay.completed = true;
+          marketDayBanner.textContent = 'MARKET DAY COMPLETE · Thanks for showing up for New Town.';
+          objective.textContent = 'Market day complete. The neighbourhood remembers who takes part.';
+          status.textContent = 'New Town Market Day completed';
+          saveGame(false);
+        } else if (performance.now()/1000-marketDay.startedAt > marketDay.duration) {
+          marketDay.active = false;
+          marketDayBanner.textContent = 'MARKET DAY PAUSED · Visit the market again to start another day.';
+        }
+      }
       const residentNear = meetingWalkers.map(w=>player.position.distanceTo(w.person.position)<2.8);
       const residentIndex = residentNear.findIndex(Boolean);
       if (townMeetingComplete && residentIndex>=0 && eDown && !eWasDown && !dialogueOpen && !postMeetingResidentTalked[residentIndex]) {

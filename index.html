@@ -565,6 +565,25 @@
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), new THREE.MeshStandardMaterial({ color: 0x8d5d43 }));
     head.position.y = 2.05; head.castShadow = true; player.add(head);
 
+    // Additional facial structure for Benedict's current procedural placeholder.
+    const faceSkin = new THREE.MeshStandardMaterial({ color: 0x8d5d43, roughness: 0.92 });
+    const faceShadow = new THREE.MeshStandardMaterial({ color: 0x583b30, roughness: 0.95 });
+    const faceDetail = new THREE.MeshStandardMaterial({ color: 0x171313, roughness: 0.7 });
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.16,0.24,12),faceSkin);
+    neck.position.set(0,1.83,0); neck.castShadow=true; player.add(neck);
+    for (const side of [-1,1]) {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.075,10,8),faceSkin);
+      ear.position.set(side*0.29,2.05,0); ear.scale.set(0.72,1,0.55); player.add(ear);
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.105,0.027,0.035),faceShadow);
+      brow.position.set(side*0.105,2.105,0.292); brow.rotation.z=side*-0.08; player.add(brow);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.024,8,6),faceDetail);
+      eye.position.set(side*0.105,2.065,0.305); player.add(eye);
+    }
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.045,0.12,8),faceSkin);
+    nose.rotation.x=Math.PI/2; nose.position.set(0,2.015,0.33); player.add(nose);
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.09,0.018,0.018),faceShadow);
+    mouth.position.set(0,1.965,0.306); player.add(mouth);
+
     // Extra silhouette details give Benedict a more readable streetwear look.
     const jacketMat = new THREE.MeshStandardMaterial({ color: 0x172b40, roughness: 0.72 });
     const trimMat = new THREE.MeshStandardMaterial({ color: 0xc69a55, metalness: 0.28, roughness: 0.48 });

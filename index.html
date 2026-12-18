@@ -861,9 +861,11 @@
     let townConsequenceSceneBeat = 0;
     let townConsequenceScenePlayed = false;
     const SAVE_KEY = 'streetsOfDestiny.save.v1';
+    let communityCredits = 0;
+    let marketSupportFunded = false;
     function saveGame(showMessage=true) {
       const data = {
-        version: 1, missionStage, selectedVehicle, savedPaint, bendigoJoined, bendigoFollowing, bendigoTrust, bendigoTrustChoiceMade, bendigoWorkshopVisited, bendigoPlanChoiceMade, bendigoPlan, bendigoMissionComplete, bendigoReportComplete, townMeetingStarted, townMeetingComplete, townMeetingChoice, meetingResidentTalked, postMeetingResidentTalked, townResidentDebriefComplete, waterfrontReviewStage, waterfrontEvidence, communitySupport, patronStanding, townConsequenceScenePlayed,
+        version: 1, missionStage, selectedVehicle, savedPaint, communityCredits, marketSupportFunded, bendigoJoined, bendigoFollowing, bendigoTrust, bendigoTrustChoiceMade, bendigoWorkshopVisited, bendigoPlanChoiceMade, bendigoPlan, bendigoMissionComplete, bendigoReportComplete, townMeetingStarted, townMeetingComplete, townMeetingChoice, meetingResidentTalked, postMeetingResidentTalked, townResidentDebriefComplete, waterfrontReviewStage, waterfrontEvidence, communitySupport, patronStanding, townConsequenceScenePlayed,
         player: {x: player.position.x, z: player.position.z, yaw: player.rotation.y},
         car: {x: playerCar.position.x, z: playerCar.position.z, yaw: playerCar.rotation.y}
       };
@@ -883,6 +885,8 @@
         const data=JSON.parse(raw);
         if(data.version!==1) throw new Error('Unsupported save version');
         missionStage=THREE.MathUtils.clamp(Number(data.missionStage)||0,0,10);
+        communityCredits=THREE.MathUtils.clamp(Number(data.communityCredits)||0,0,9999);
+        marketSupportFunded=!!data.marketSupportFunded;
         bendigoJoined=!!data.bendigoJoined;
         bendigoFollowing=data.bendigoFollowing!==false;
         bendigoTrust=THREE.MathUtils.clamp(Number(data.bendigoTrust??50),0,100);
@@ -1222,6 +1226,22 @@
       else if (!driving && !interiorMode && waterfrontWalkers.some(w => player.position.distanceTo(w.person.position) < 3.1)) status.textContent = 'Waterfront resident — press E to have a conversation';
       else status.textContent = 'Explore the neighbourhood';
 
+      if (marketDay.completed && !marketSupportFunded && !driving && !interiorMode && player.position.distanceTo(marketMarker.position) < 3.6 && eDown && !eWasDown && !dialogueOpen) {
+        dialogueOpen = true; dialogue.style.display = 'block';
+        dialogue.querySelector('strong').textContent = 'Market Cooperative · ' + communityCredits + ' credits';
+        dialogueText.textContent = 'Market Day earned you 25 community credits. Press 1 to contribute 10 credits to the traders’ shared stall fund, or E to close this conversation. Your contribution supports local market improvements.';
+        status.textContent = 'Community credits: ' + communityCredits + ' · Market cooperative';
+      }
+      if (marketDay.completed && !marketSupportFunded && dialogueOpen && keys['1'] && communityCredits >= 10) {
+        communityCredits -= 10; marketSupportFunded = true; communitySupport = Math.min(100, communitySupport + 5);
+        dialogue.querySelector('strong').textContent = 'Market Cooperative · Contribution received';
+        dialogueText.textContent = 'Thank you, Benedict. The traders will put this contribution toward shared stall improvements. The cooperative will keep the plan open for residents to review.';
+        objective.textContent = 'You supported the market cooperative. Community support has increased.';
+        status.textContent = '10 credits contributed · ' + communityCredits + ' credits remaining';
+        saveGame(false);
+      } else if (marketDay.completed && !marketSupportFunded && dialogueOpen && keys['1'] && communityCredits < 10) {
+        status.textContent = 'You need 10 community credits for this contribution.';
+      }
       if (!marketDay.completed && !marketDay.active && !driving && !interiorMode && player.position.distanceTo(marketMarker.position) < 3.6 && eDown && !eWasDown && !dialogueOpen) {
         startMarketDay();
         dialogueOpen = true; dialogue.style.display = 'block';
@@ -1235,7 +1255,9 @@
         marketDayBanner.textContent = 'NEW TOWN MARKET DAY · Gathering spots visited: ' + count + '/3 · ' + Math.max(0,Math.ceil(marketDay.duration-(performance.now()/1000-marketDay.startedAt))) + 's';
         if (count === 3) {
           marketDay.active = false; marketDay.completed = true;
+          communityCredits += 25;
           marketDayBanner.textContent = 'MARKET DAY COMPLETE · Thanks for showing up for New Town.';
+          marketDayBanner.textContent += ' · +25 community credits';
           objective.textContent = 'Market day complete. The neighbourhood remembers who takes part.';
           status.textContent = 'New Town Market Day completed';
           saveGame(false);

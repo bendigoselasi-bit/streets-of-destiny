@@ -865,7 +865,7 @@
     let marketSupportFunded = false;
     function saveGame(showMessage=true) {
       const data = {
-        version: 1, missionStage, selectedVehicle, savedPaint, communityCredits, marketSupportFunded, bendigoJoined, bendigoFollowing, bendigoTrust, bendigoTrustChoiceMade, bendigoWorkshopVisited, bendigoPlanChoiceMade, bendigoPlan, bendigoMissionComplete, bendigoReportComplete, townMeetingStarted, townMeetingComplete, townMeetingChoice, meetingResidentTalked, postMeetingResidentTalked, townResidentDebriefComplete, waterfrontReviewStage, waterfrontEvidence, communitySupport, patronStanding, townConsequenceScenePlayed,
+        version: 1, missionStage, selectedVehicle, savedPaint, communityCredits, marketSupportFunded, marketDayCompleted: marketDay.completed, bendigoJoined, bendigoFollowing, bendigoTrust, bendigoTrustChoiceMade, bendigoWorkshopVisited, bendigoPlanChoiceMade, bendigoPlan, bendigoMissionComplete, bendigoReportComplete, townMeetingStarted, townMeetingComplete, townMeetingChoice, meetingResidentTalked, postMeetingResidentTalked, townResidentDebriefComplete, waterfrontReviewStage, waterfrontEvidence, communitySupport, patronStanding, townConsequenceScenePlayed,
         player: {x: player.position.x, z: player.position.z, yaw: player.rotation.y},
         car: {x: playerCar.position.x, z: playerCar.position.z, yaw: playerCar.rotation.y}
       };
@@ -887,6 +887,8 @@
         missionStage=THREE.MathUtils.clamp(Number(data.missionStage)||0,0,10);
         communityCredits=THREE.MathUtils.clamp(Number(data.communityCredits)||0,0,9999);
         marketSupportFunded=!!data.marketSupportFunded;
+        marketDay.completed=!!data.marketDayCompleted;
+        if(marketDay.completed){marketDayBanner.style.display='block';marketDayBanner.textContent='MARKET DAY COMPLETE · Community credits earned and saved.';}
         bendigoJoined=!!data.bendigoJoined;
         bendigoFollowing=data.bendigoFollowing!==false;
         bendigoTrust=THREE.MathUtils.clamp(Number(data.bendigoTrust??50),0,100);

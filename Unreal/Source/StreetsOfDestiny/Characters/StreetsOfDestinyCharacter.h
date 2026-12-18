@@ -20,6 +20,7 @@ protected:
 
     void MoveForward(float Value);
     void MoveRight(float Value);
+    void Interact();
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
     TObjectPtr<USpringArmComponent> CameraBoom;

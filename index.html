@@ -320,12 +320,16 @@
     const pedestrians = [];
     function addPedestrian(x, z, shirt, phase) {
       const person = new THREE.Group();
-      const skin = new THREE.MeshStandardMaterial({ color: 0x80543d, roughness: 0.88 });
+      // Stable per-location variation gives each resident a distinct silhouette and skin tone.
+      const variation = Math.abs(Math.sin(x * 12.9898 + z * 78.233));
+      const skinTones = [0x593a2c,0x704633,0x80543d,0x966447,0x633f31];
+      const skin = new THREE.MeshStandardMaterial({ color: skinTones[Math.floor(variation * skinTones.length)], roughness: 0.88 });
       const top = new THREE.MeshStandardMaterial({ color: shirt, roughness: 0.82 });
       const seam = new THREE.MeshStandardMaterial({ color: new THREE.Color(shirt).multiplyScalar(0.68), roughness: 0.9 });
       const trousers = new THREE.MeshStandardMaterial({ color: 0x242a31, roughness: 0.94 });
       const shoes = new THREE.MeshStandardMaterial({ color: 0x111519, roughness: 0.82 });
-      const hair = new THREE.MeshStandardMaterial({ color: 0x17191b, roughness: 0.96 });
+      const hairColors = [0x101214,0x211812,0x30231b,0x17191b];
+      const hair = new THREE.MeshStandardMaterial({ color: hairColors[Math.floor(variation * hairColors.length)], roughness: 0.96 });
       function part(geometry, material, px, py, pz, sx=1, sy=1, sz=1) {
         const mesh = new THREE.Mesh(geometry, material);
         mesh.position.set(px,py,pz); mesh.scale.set(sx,sy,sz);
@@ -369,6 +373,7 @@
       }
       // Clothing seams and a small shoulder bag strap vary the silhouette.
       part(new THREE.BoxGeometry(0.035,0.5,0.025),seam,0.19,1.1,0.255).rotation.z=-0.28;
+      person.scale.set(0.94 + variation * 0.12, 0.92 + variation * 0.16, 0.94 + variation * 0.12);
       person.position.set(x,0,z); scene.add(person);
       const walker={person,legs,arms,phase,originX:x,originZ:z};
       pedestrians.push(walker); return walker;

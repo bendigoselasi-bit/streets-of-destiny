@@ -5,6 +5,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "Components/InputComponent.h"
 #include "../Interaction/StreetInteractable.h"
+#include "../Interaction/StreetInteractableInterface.h"
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
 
@@ -77,9 +78,10 @@ void AStreetsOfDestinyCharacter::Interact()
     FHitResult Hit;
     if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
     {
-        if (AStreetInteractable* Target = Cast<AStreetInteractable>(Hit.GetActor()))
+        AActor* Target = Hit.GetActor();
+        if (Target && Target->Implements<UStreetInteractableInterface>())
         {
-            Target->Interact(this);
+            IStreetInteractableInterface::Execute_Interact(Target, this);
         }
     }
 }

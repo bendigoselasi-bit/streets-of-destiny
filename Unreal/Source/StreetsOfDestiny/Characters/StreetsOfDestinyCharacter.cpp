@@ -4,7 +4,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Components/InputComponent.h"
-#include "StreetInteractable.h"
+#include "../Interaction/StreetInteractable.h"
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
 

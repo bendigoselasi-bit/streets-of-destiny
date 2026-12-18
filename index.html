@@ -315,27 +315,63 @@
     addTrafficCar(2.25, -43, 0xc0a15e, 2.6, 1);
     addTrafficCar(-2.35, -2, 0x31566b, 2.9, -1);
 
-    // A few neighbourhood pedestrians add life to the sidewalks.
+    // Pedestrians use a richer low-poly human silhouette while licensed rigged
+    // character assets are prepared. This is a visual upgrade, not a photoreal model.
     const pedestrians = [];
     function addPedestrian(x, z, shirt, phase) {
       const person = new THREE.Group();
-      const skin = new THREE.MeshStandardMaterial({ color: 0x80543d, roughness: 0.9 });
-      const top = new THREE.MeshStandardMaterial({ color: shirt, roughness: 0.85 });
-      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.62, 3, 7), top);
-      torso.position.y = 1.08; torso.castShadow = true; person.add(torso);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), skin);
-      head.position.y = 1.72; head.castShadow = true; person.add(head);
-      const legMat = new THREE.MeshStandardMaterial({ color: 0x242a31, roughness: 0.95 });
-      const legs = [];
-      for (const side of [-1, 1]) {
-        const leg = new THREE.Group(); leg.position.set(side * 0.13, 0.75, 0); person.add(leg);
-        const limb = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.48, 3, 6), legMat);
-        limb.position.y = -0.27; limb.castShadow = true; leg.add(limb); legs.push(leg);
+      const skin = new THREE.MeshStandardMaterial({ color: 0x80543d, roughness: 0.88 });
+      const top = new THREE.MeshStandardMaterial({ color: shirt, roughness: 0.82 });
+      const seam = new THREE.MeshStandardMaterial({ color: new THREE.Color(shirt).multiplyScalar(0.68), roughness: 0.9 });
+      const trousers = new THREE.MeshStandardMaterial({ color: 0x242a31, roughness: 0.94 });
+      const shoes = new THREE.MeshStandardMaterial({ color: 0x111519, roughness: 0.82 });
+      const hair = new THREE.MeshStandardMaterial({ color: 0x17191b, roughness: 0.96 });
+      function part(geometry, material, px, py, pz, sx=1, sy=1, sz=1) {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(px,py,pz); mesh.scale.set(sx,sy,sz);
+        mesh.castShadow = true; mesh.receiveShadow = true; person.add(mesh); return mesh;
       }
-      person.position.set(x, 0, z); scene.add(person);
-      const walker = { person, legs, phase, originX: x, originZ: z };
-      pedestrians.push(walker);
-      return walker;
+      // Natural torso, neck and shoulder line.
+      part(new THREE.SphereGeometry(0.34,16,12),top,0,1.13,0,0.82,1.12,0.56);
+      part(new THREE.CylinderGeometry(0.105,0.12,0.16,10),skin,0,1.48,0);
+      part(new THREE.SphereGeometry(0.205,18,14),skin,0,1.72,0,0.9,1.08,0.92);
+      // Hair cap and visible facial profile details.
+      part(new THREE.SphereGeometry(0.211,16,10,0,Math.PI*2,0,Math.PI*0.55),hair,0,1.79,-0.018,1,0.92,1);
+      part(new THREE.SphereGeometry(0.055,10,8),skin,0.205,1.7,0,0.75,1,0.8);
+      part(new THREE.SphereGeometry(0.055,10,8),skin,-0.205,1.7,0,0.75,1,0.8);
+      part(new THREE.ConeGeometry(0.052,0.13,8),skin,0,1.68,0.19,0.72,1,0.72).rotation.x=Math.PI/2;
+      const eyeMat = new THREE.MeshStandardMaterial({color:0x171313,roughness:0.6});
+      part(new THREE.SphereGeometry(0.022,8,6),eyeMat,0.075,1.745,0.18);
+      part(new THREE.SphereGeometry(0.022,8,6),eyeMat,-0.075,1.745,0.18);
+      // Shirt collar, front placket and short sleeves.
+      part(new THREE.CylinderGeometry(0.105,0.12,0.06,10),seam,0,1.46,0.01);
+      part(new THREE.BoxGeometry(0.045,0.42,0.025),seam,0,1.13,0.29);
+      const arms=[];
+      for (const side of [-1,1]) {
+        const arm=new THREE.Group(); arm.position.set(side*0.27,1.34,0); person.add(arm);
+        const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(0.105,0.2,3,8),top);
+        sleeve.position.set(side*0.025,-0.11,0); sleeve.rotation.z=side*-0.22; sleeve.castShadow=true; arm.add(sleeve);
+        const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(0.075,0.25,3,8),skin);
+        forearm.position.set(side*0.07,-0.36,0.015); forearm.rotation.z=side*-0.12; forearm.castShadow=true; arm.add(forearm);
+        const hand=new THREE.Mesh(new THREE.SphereGeometry(0.075,10,8),skin);
+        hand.position.set(side*0.08,-0.53,0.025); arm.add(hand); arms.push(arm);
+      }
+      // Waist, two separate trouser legs and shoes.
+      part(new THREE.CylinderGeometry(0.22,0.24,0.16,12),trousers,0,0.79,0);
+      const legs=[];
+      for (const side of [-1,1]) {
+        const leg=new THREE.Group(); leg.position.set(side*0.13,0.72,0); person.add(leg);
+        const limb=new THREE.Mesh(new THREE.CapsuleGeometry(0.105,0.48,4,8),trousers);
+        limb.position.y=-0.27; limb.castShadow=true; leg.add(limb);
+        const shoe=new THREE.Mesh(new THREE.BoxGeometry(0.19,0.12,0.32),shoes);
+        shoe.position.set(0,-0.57,0.075); shoe.castShadow=true; leg.add(shoe);
+        legs.push(leg);
+      }
+      // Clothing seams and a small shoulder bag strap vary the silhouette.
+      part(new THREE.BoxGeometry(0.035,0.5,0.025),seam,0.19,1.1,0.255).rotation.z=-0.28;
+      person.position.set(x,0,z); scene.add(person);
+      const walker={person,legs,arms,phase,originX:x,originZ:z};
+      pedestrians.push(walker); return walker;
     }
     addPedestrian(-8.05, -16, 0x8a583c, 0.4);
     addPedestrian(8.05, -34, 0x3c6870, 2.1);
@@ -1011,6 +1047,10 @@
         const stride = Math.sin(walker.phase) * (walker.routine !== undefined ? 0.2 : 0.34);
         walker.legs[0].rotation.x = stride;
         walker.legs[1].rotation.x = -stride;
+        if (walker.arms) {
+          walker.arms[0].rotation.x = -stride * 0.58;
+          walker.arms[1].rotation.x = stride * 0.58;
+        }
         if (walker.routine !== undefined) {
           const route = walker.routine;
           const gatheringWander = walker.gathering ? 0.24 : 0.9;

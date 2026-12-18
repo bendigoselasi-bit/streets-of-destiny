@@ -405,6 +405,25 @@
       ring.rotation.x=Math.PI/2; ring.position.y=0.16; g.add(ring); g.position.set(x,0,z+1.2); scene.add(g); return g;
     }
     const marketMarker=businessMarker(4.1,12,0x9b6241), cafeMarker=businessMarker(-4.1,-43,0x315b66);
+    // Optional side mission: gather three community notice kits for the waterfront board.
+    const sideMission = { started: false, collected: [false,false,false], complete: false };
+    const sideMissionBoard = new THREE.Group();
+    const sideBoardRing = new THREE.Mesh(new THREE.TorusGeometry(0.82,0.09,8,28),new THREE.MeshStandardMaterial({color:0x65d6c0,emissive:0x14584e}));
+    sideBoardRing.rotation.x=Math.PI/2; sideBoardRing.position.y=0.18; sideMissionBoard.add(sideBoardRing);
+    const sideBoardPost = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.12,1.5,8),new THREE.MeshStandardMaterial({color:0x755638}));
+    sideBoardPost.position.y=0.75; sideMissionBoard.add(sideBoardPost);
+    sideMissionBoard.position.set(0,0,28.5); scene.add(sideMissionBoard);
+    const noticeKits = [[-6.2,39.5],[6.1,34.5],[0.5,50.5]].map(([x,z],index)=>{
+      const kit = new THREE.Group();
+      const parcel = new THREE.Mesh(new THREE.BoxGeometry(0.65,0.48,0.5),new THREE.MeshStandardMaterial({color:0xd1a65b,roughness:0.8}));
+      parcel.position.y=0.38; kit.add(parcel);
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.5,0.52),new THREE.MeshStandardMaterial({color:0x3c7770}));
+      band.position.y=0.39; kit.add(band);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.48,0.055,6,20),new THREE.MeshBasicMaterial({color:0x75d8c6}));
+      ring.rotation.x=Math.PI/2; ring.position.y=0.12; kit.add(ring);
+      kit.position.set(x,0,z); scene.add(kit); return kit;
+    });
+
     // A compact open-air market: fabric shades, counters, produce crates and a shared seating spot.
     const marketStallColors=[0x9d4938,0xc49b42,0x3f7770];
     marketStallColors.forEach((shade,index)=>{
@@ -865,7 +884,7 @@
     let marketSupportFunded = false;
     function saveGame(showMessage=true) {
       const data = {
-        version: 1, missionStage, selectedVehicle, savedPaint, communityCredits, marketSupportFunded, marketDayCompleted: marketDay.completed, bendigoJoined, bendigoFollowing, bendigoTrust, bendigoTrustChoiceMade, bendigoWorkshopVisited, bendigoPlanChoiceMade, bendigoPlan, bendigoMissionComplete, bendigoReportComplete, townMeetingStarted, townMeetingComplete, townMeetingChoice, meetingResidentTalked, postMeetingResidentTalked, townResidentDebriefComplete, waterfrontReviewStage, waterfrontEvidence, communitySupport, patronStanding, townConsequenceScenePlayed,
+        version: 1, missionStage, selectedVehicle, savedPaint, sideMissionStarted: sideMission.started, sideMissionCollected: sideMission.collected, sideMissionComplete: sideMission.complete, communityCredits, marketSupportFunded, marketDayCompleted: marketDay.completed, bendigoJoined, bendigoFollowing, bendigoTrust, bendigoTrustChoiceMade, bendigoWorkshopVisited, bendigoPlanChoiceMade, bendigoPlan, bendigoMissionComplete, bendigoReportComplete, townMeetingStarted, townMeetingComplete, townMeetingChoice, meetingResidentTalked, postMeetingResidentTalked, townResidentDebriefComplete, waterfrontReviewStage, waterfrontEvidence, communitySupport, patronStanding, townConsequenceScenePlayed,
         player: {x: player.position.x, z: player.position.z, yaw: player.rotation.y},
         car: {x: playerCar.position.x, z: playerCar.position.z, yaw: playerCar.rotation.y}
       };
@@ -885,6 +904,11 @@
         const data=JSON.parse(raw);
         if(data.version!==1) throw new Error('Unsupported save version');
         missionStage=THREE.MathUtils.clamp(Number(data.missionStage)||0,0,10);
+        sideMission.started=!!data.sideMissionStarted;
+        sideMission.collected=Array.isArray(data.sideMissionCollected)?[0,1,2].map(i=>!!data.sideMissionCollected[i]):[false,false,false];
+        sideMission.complete=!!data.sideMissionComplete;
+        noticeKits.forEach((kit,i)=>kit.visible=!sideMission.collected[i]);
+        sideMissionBoard.visible=!sideMission.complete;
         communityCredits=THREE.MathUtils.clamp(Number(data.communityCredits)||0,0,9999);
         marketSupportFunded=!!data.marketSupportFunded;
         marketDay.completed=!!data.marketDayCompleted;
@@ -1226,6 +1250,8 @@
       else if (waterfrontReviewStage===3 && nearWorkshop) status.textContent='Waterfront review: check training access at the workshop — press E';
       else if (waterfrontReviewStage===4 && nearWorkshop) status.textContent='Review complete: report your findings to Bendigo — press E';
       else if (!driving && !interiorMode && waterfrontWalkers.some(w => player.position.distanceTo(w.person.position) < 3.1)) status.textContent = 'Waterfront resident — press E to have a conversation';
+      else if (!driving && !interiorMode && !sideMission.started && !sideMission.complete && player.position.distanceTo(sideMissionBoard.position)<3.2) status.textContent='Waterfront notice board — press E to accept a side mission';
+      else if (!driving && !interiorMode && sideMission.started && !sideMission.complete && noticeKits.some((kit,i)=>!sideMission.collected[i] && player.position.distanceTo(kit.position)<2.6)) status.textContent='Community notice kit nearby — press E to collect';
       else status.textContent = 'Explore the neighbourhood';
 
       if (marketDay.completed && !marketSupportFunded && !driving && !interiorMode && player.position.distanceTo(marketMarker.position) < 3.6 && eDown && !eWasDown && !dialogueOpen) {
@@ -1266,6 +1292,36 @@
         } else if (performance.now()/1000-marketDay.startedAt > marketDay.duration) {
           marketDay.active = false;
           marketDayBanner.textContent = 'MARKET DAY PAUSED · Visit the market again to start another day.';
+        }
+      }
+
+      const nearSideBoard = !driving && !interiorMode && player.position.distanceTo(sideMissionBoard.position)<3.2;
+      if (nearSideBoard && !sideMission.started && !sideMission.complete && eDown && !eWasDown && !dialogueOpen) {
+        sideMission.started=true;
+        dialogueOpen=true; dialogue.style.display='block';
+        dialogue.querySelector('strong').textContent='Side Mission · The Noticeboard';
+        dialogueText.textContent='A community volunteer needs three notice kits delivered to the waterfront board. Find the marked parcels along the promenade and press E beside each one. This is an optional neighbourhood task.';
+        objective.textContent='Side mission: collect 3 community notice kits along the waterfront.';
+        status.textContent='Side mission started — find the three glowing parcels.';
+        saveGame(false);
+      }
+      if (sideMission.started && !sideMission.complete && eDown && !eWasDown && !dialogueOpen && !driving && !interiorMode) {
+        const kitIndex=noticeKits.findIndex((kit,i)=>!sideMission.collected[i] && player.position.distanceTo(kit.position)<2.6);
+        if (kitIndex>=0) {
+          sideMission.collected[kitIndex]=true; noticeKits[kitIndex].visible=false;
+          const remaining=sideMission.collected.filter(v=>!v).length;
+          if (remaining===0) {
+            sideMission.complete=true; sideMissionBoard.visible=false; communityCredits+=15;
+            dialogueOpen=true; dialogue.style.display='block';
+            dialogue.querySelector('strong').textContent='Side Mission Complete · Community Volunteer';
+            dialogueText.textContent='All three notice kits are here. The waterfront board is ready for local events and updates. Thank you, Benedict — you earned 15 community credits.';
+            objective.textContent='Side mission complete. You earned 15 community credits.';
+            status.textContent='Noticeboard task completed · +15 community credits';
+          } else {
+            objective.textContent='Side mission: '+remaining+' community notice kit(s) remaining.';
+            status.textContent='Notice kit collected · '+remaining+' remaining';
+          }
+          saveGame(false);
         }
       }
       const residentNear = meetingWalkers.map(w=>player.position.distanceTo(w.person.position)<2.8);
